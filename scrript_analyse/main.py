@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# Lire le CSV exporté
-df = pd.read_csv(r"C:\Users\TUBA\Desktop\Workspace\Hadoop-java\revenue.csv", sep="\t", header=None)
+# Lire le CSV exporté (revenue.csv se trouve à la racine du dépôt, un niveau au-dessus de ce script)
+CHEMIN_CSV = Path(__file__).resolve().parent.parent / "revenue.csv"
+df = pd.read_csv(CHEMIN_CSV, sep="\t", header=None)
 df.columns = ["Product", "Revenue"]
 
 # Afficher le tableau
