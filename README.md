@@ -1,75 +1,88 @@
-# Sales Revenue per Product – Hadoop MapReduce Project
+# Hadoop MapReduce — WordCount en Java et visualisation des ventes
 
 ## Description
 
-Ce projet implémente un job **Hadoop MapReduce en Java** pour calculer le chiffre d'affaires total par produit à partir d'un fichier CSV de ventes.
-Le projet inclut les étapes suivantes :
+Projet d'apprentissage **Hadoop MapReduce** (Hadoop 3.x, cluster Docker) contenant :
 
-* Chargement des fichiers dans **HDFS** (/input/ventes)
-* Traitement avec **MapReduce** :
+* Un job **MapReduce en Java** : `WordCountBasic.java`, l'exemple classique de
+  comptage de mots — le Mapper émet chaque mot avec la valeur 1, le Reducer
+  somme les occurrences. Le journal `Windows PowerShell hadoop commande.txt`
+  montre une exécution réelle de cet exercice sur le cluster Docker.
+* Les données d'un exercice de ventes : `sales.csv` (ventes) et `revenue.csv`
+  (revenu total par produit, résultat déjà calculé).
+* Un script **Python** de visualisation : `scrript_analyse/main.py` lit
+  `revenue.csv` et affiche le tableau ainsi qu'un graphique du revenu par
+  produit (pandas, matplotlib, seaborn).
 
-  * **Mapper** : calcule le revenu par ligne (`price * quantity`)
-  * **Reducer** : somme le revenu par produit
-* Export des résultats en CSV pour visualisation
+⚠️ Le job Java qui a produit `revenue.csv` à partir de `sales.csv` n'est pas
+inclus dans ce dépôt : seul le WordCount Java est fourni. Le revenu par
+produit est uniquement visualisé côté Python.
 
 ## Technologies
 
 * Java 8+
-* Hadoop 3.x
-* HDFS
-* MapReduce
+* Hadoop 3.x (HDFS, MapReduce)
+* Docker Compose : cluster bde2020 (namenode, 2 datanodes, zookeeper, postgres)
+* Python 3 (pandas, matplotlib, seaborn) pour la visualisation
 
 ## Structure du projet
 
 ```
-Hadoop-java/
-├── WordCount_Basique/         # Exemple WordCount
-├── sales-revenue.jar          # Jar compilé du projet
-├── SalesRevenuePerProduct.java # Code source Java
-├── sales.csv                  # Fichier de données de ventes
-└── README.md                  # Documentation du projet
+Hadoop-MapReduce/
+├── WordCountBasic.java                  # Job MapReduce WordCount
+├── WordCount_Basique/
+│   └── WordCountBasic.java              # Copie du même exemple
+├── config/                              # core-site.xml, hdfs-site.xml
+├── docker-compose.yml                   # Cluster Hadoop de test
+├── sales.csv                            # Données de ventes
+├── revenue.csv                          # Revenu total par produit (résultat)
+├── scrript_analyse/
+│   ├── main.py                          # Visualisation du revenu par produit
+│   └── requirements.txt
+├── Windows PowerShell hadoop commande.txt  # Journal d'exécution réel
+└── README.md
 ```
 
 ## Instructions pour exécuter
 
-### 1. Copier le fichier CSV dans HDFS
+### 1. Démarrer le cluster Hadoop (Docker)
 
 ```bash
-hdfs dfs -mkdir -p /input/ventes
-hdfs dfs -put sales.csv /input/ventes/
+docker compose up -d
+docker exec -it namenode bash
 ```
 
-### 2. Compiler le code Java
+### 2. Copier un fichier texte dans HDFS
 
 ```bash
-javac -cp $(hadoop classpath) SalesRevenuePerProduct.java
+hdfs dfs -mkdir -p /input
+hdfs dfs -put input.txt /input/
 ```
 
-### 3. Créer le JAR
+### 3. Compiler le WordCount et créer le JAR
 
 ```bash
-jar -cvf sales-revenue.jar SalesRevenuePerProduct*.class
+javac -cp $(hadoop classpath) WordCountBasic.java
+jar -cvf wordcount.jar WordCountBasic*.class
 ```
 
-### 4. Lancer le job Hadoop
+### 4. Lancer le job WordCount
 
 ```bash
-hadoop jar sales-revenue.jar SalesRevenuePerProduct /input/ventes/sales.csv /output/revenue
+hadoop jar wordcount.jar WordCountBasic /input/input.txt /output/wordcount
+hdfs dfs -cat /output/wordcount/part-r-00000
 ```
 
-### 5. Récupérer les résultats
+### 5. Visualiser le revenu par produit (Python)
 
 ```bash
-hdfs dfs -cat /output/revenue/part-r-00000
+pip install -r scrript_analyse/requirements.txt
+python scrript_analyse/main.py
 ```
 
-### 6. Copier les résultats sur ton ordinateur local (optionnel)
-
-```bash
-docker cp namenode:/tmp/revenue.csv ./revenue.csv
-```
-
-## Résultats attendus
+Le script lit `revenue.csv` (à la racine du dépôt) et affiche le tableau des
+revenus par produit ainsi qu'un graphique en barres. Résultat contenu dans
+`revenue.csv` :
 
 ```
 P100    899.97
@@ -77,13 +90,8 @@ P200    249.95
 P300    49.95
 ```
 
-## Visualisation
-
-Les résultats peuvent être importés dans **Excel, Python (pandas/matplotlib) ou Power BI** pour créer des graphiques.
-
 ## Remarques
 
-* Les lignes d'en-tête du CSV sont ignorées dans le mapper.
-* Les valeurs `price` et `quantity` sont converties en `double` et `int` respectivement.
-* Le projet peut être étendu pour inclure d'autres métriques comme chiffre d'affaires par catégorie ou par date.
-
+* Le projet peut être étendu : écrire le job MapReduce Java qui calcule le
+  revenu par produit depuis `sales.csv` (mapper : émettre le produit et
+  `price * quantity`, reducer : sommer par produit).
