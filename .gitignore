@@ -1,0 +1,23 @@
+# Données de cluster Hadoop (générées localement, ne pas versionner)
+hadoop/
+postgres-data/
+
+# Java
+*.class
+*.jar
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Système / éditeurs
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets
+.env
+.env.*
+!.env.example
